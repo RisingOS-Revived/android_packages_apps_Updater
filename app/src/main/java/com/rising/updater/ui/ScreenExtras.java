@@ -31,6 +31,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
@@ -42,6 +44,7 @@ final class ScreenExtras {
     private static final String TAG = "ScreenExtras";
     private static final int TIMEOUT_MS = 10000;
     private static final int MAX_BYTES = 4 * 1024 * 1024;
+    private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
 
     /** Changelog text, or null when there is none. */
     String changelog;
@@ -60,8 +63,11 @@ final class ScreenExtras {
     }
 
     /**
-     * @param refresh true when the app is looking for updates, false to only fetch what was never
-     *                downloaded. The changelog is always refreshed.
+     * Same rule as the list of updates: everything is downloaded on the first check, kept, and
+     * only downloaded again on the next check.
+     *
+     * @param refresh true when the app is looking for updates, false to use what is saved and only
+     *                download what is missing
      */
     static void load(Context context, boolean refresh, Consumer<ScreenExtras> callback) {
         Context app = context.getApplicationContext();
@@ -69,20 +75,25 @@ final class ScreenExtras {
         new Thread(() -> {
             File changelog = new File(app.getCacheDir(), "changelog.txt");
             File devices = new File(app.getCacheDir(), "devices.json");
-            ScreenExtras cached = read(app, changelog, devices, false);
+            ScreenExtras cached = read(app, changelog, devices, false, false);
             main.post(() -> callback.accept(cached));
 
-            download(Utils.getChangelogURL(app), changelog);
-            if (refresh || !devices.exists()) {
-                download(app.getString(R.string.updater_devices_url), devices);
-            }
-            ScreenExtras fresh = read(app, changelog, devices, true);
-            main.post(() -> callback.accept(fresh));
+            // One at a time, so nothing is downloaded twice when the screen is recreated
+            NETWORK.execute(() -> {
+                if (refresh || !changelog.exists()) {
+                    download(Utils.getChangelogURL(app), changelog);
+                }
+                if (refresh || !devices.exists()) {
+                    download(app.getString(R.string.updater_devices_url), devices);
+                }
+                ScreenExtras fresh = read(app, changelog, devices, true, refresh);
+                main.post(() -> callback.accept(fresh));
+            });
         }).start();
     }
 
     private static ScreenExtras read(Context context, File changelog, File devices,
-            boolean fetchAvatar) {
+            boolean fetchAvatar, boolean refreshAvatar) {
         ScreenExtras extras = new ScreenExtras();
         try {
             if (changelog.exists()) {
@@ -92,10 +103,10 @@ final class ScreenExtras {
             if (devices.exists()) {
                 JSONObject device = findDevice(new JSONArray(readText(devices)));
                 if (device != null) {
-                    extras.maintainer = getString(device, "maintainer");
+                    extras.maintainer = getName(getString(device, "maintainer"));
                     extras.telegram = getString(device, "telegram");
                     extras.avatar = getAvatar(context, getString(device, "maintainer_avatar"),
-                            fetchAvatar);
+                            fetchAvatar, refreshAvatar);
                 }
             }
         } catch (IOException | JSONException | RuntimeException e) {
@@ -127,7 +138,14 @@ final class ScreenExtras {
         return object.isNull(name) ? "" : object.optString(name).trim();
     }
 
-    private static Bitmap getAvatar(Context context, String address, boolean fetch) {
+    /** A placeholder is the same as no name. */
+    static String getName(String maintainer) {
+        String name = maintainer == null ? "" : maintainer.trim();
+        return "unknown".equalsIgnoreCase(name) ? "" : name;
+    }
+
+    private static Bitmap getAvatar(Context context, String address, boolean fetch,
+            boolean refresh) {
         if (TextUtils.isEmpty(address)) {
             return null;
         }
@@ -137,7 +155,7 @@ final class ScreenExtras {
         // The name depends on the address, so an old photo never shows up for someone else
         File file = new File(context.getCacheDir(),
                 "avatar_" + Integer.toHexString(url.hashCode()));
-        if (!file.exists() && fetch) {
+        if (fetch && (refresh || !file.exists())) {
             download(url, file);
         }
         if (!file.exists()) {

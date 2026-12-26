@@ -263,7 +263,7 @@ public final class UpdateScreen {
         }
     }
 
-    /** Loads the changelog and the maintainer. The device list is only refreshed on a check. */
+    /** Loads the changelog and the maintainer. They are only refreshed on a check. */
     public void loadExtras(boolean refresh) {
         ScreenExtras.load(mActivity, refresh, extras -> {
             if (mActivity.isDestroyed()) {
@@ -858,7 +858,7 @@ public final class UpdateScreen {
         // A name from somewhere else never gets this photo
         boolean showAvatar = !name.isEmpty() && mExtras.avatar != null;
         if (name.isEmpty()) {
-            name = nonNull(Utils.getMaintainer());
+            name = ScreenExtras.getName(Utils.getMaintainer());
         }
         String telegram = mExtras == null || mExtras.telegram.isEmpty()
                 ? nonNull(Utils.getTelegram()) : mExtras.telegram;

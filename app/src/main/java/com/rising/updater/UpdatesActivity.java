@@ -178,7 +178,9 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
                     mUpdateImporter.openImportPicker();
                 }
             });
-            mScreen.loadExtras(false);
+            if (sChecking || Utils.getCachedUpdateList(this).exists()) {
+                mScreen.loadExtras(false);
+            } // else this is the first check, which loads them too
         } else {
             TextView headerTitle = findViewById(R.id.header_title);
             headerTitle.setText(getString(R.string.header_title_text,
