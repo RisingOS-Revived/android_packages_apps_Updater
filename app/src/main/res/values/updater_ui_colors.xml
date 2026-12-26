@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The RisingOS_Revived Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!--
+     Same color resources the Settings app uses (SettingsLib). They follow the wallpaper and dark mode on their own.
+     ui_status_* are the icon circles of the Settings home page (homepage_*_bg and homepage_*_fg).
+     Do not add hex values here and do not read system_neutral* or system_accent* directly.
+-->
+<resources>
+    <!-- Screen: same as every Settings page -->
+    <color name="ui_background">@color/settingslib_materialColorSurfaceContainer</color>
+    <!-- Cards and rows, also inside a bottom sheet: same as Settings rows -->
+    <color name="ui_card">@color/settingslib_materialColorSurfaceBright</color>
+    <!-- Bottom sheets: same as Settings dialogs -->
+    <color name="ui_sheet">@color/settingslib_dialog_background</color>
+    <!-- Titles and numbers -->
+    <color name="ui_text">@color/settingslib_materialColorOnSurface</color>
+    <!-- Summaries and footers -->
+    <color name="ui_text_secondary">@color/settingslib_materialColorOnSurfaceVariant</color>
+    <!-- Main button, section titles, switches on -->
+    <color name="ui_accent">@color/settingslib_materialColorPrimary</color>
+    <color name="ui_on_accent">@color/settingslib_materialColorOnPrimary</color>
+    <!-- Round buttons and neutral pills: same as Settings tonal buttons -->
+    <color name="ui_pill">@color/settingslib_materialColorSecondaryContainer</color>
+    <color name="ui_on_pill">@color/settingslib_materialColorOnSecondaryContainer</color>
+    <!-- Top bar once the content is scrolled -->
+    <color name="ui_bar">@color/settingslib_colorSurfaceHeader</color>
+    <!-- Round buttons on the scrolled bar -->
+    <color name="ui_bar_pill">@color/settingslib_materialColorPrimaryContainer</color>
+    <color name="ui_on_bar_pill">@color/settingslib_materialColorOnPrimaryContainer</color>
+    <!-- Rising arrow behind the banner text -->
+    <color name="ui_logo">@color/settingslib_materialColorSecondaryContainer</color>
+    <!-- Empty part of the progress bars: same as Settings sliders -->
+    <color name="ui_track">@color/settingslib_materialColorSecondaryContainer</color>
+    <!-- Up to date, ready, installed, Android card -->
+    <color name="ui_status_ok">@color/m3_ref_palette_green90</color>
+    <!-- Checking for updates -->
+    <color name="ui_status_check">@color/m3_ref_palette_blue90</color>
+    <!-- Update available, downloading, Group pill -->
+    <color name="ui_status_download">@color/m3_ref_palette_blue_variant90</color>
+    <!-- Installing, install from file -->
+    <color name="ui_status_install">@color/m3_ref_palette_yellow90</color>
+    <!-- Security patch card -->
+    <color name="ui_status_patch">@color/m3_ref_palette_cyan90</color>
+    <!-- Neutral rows -->
+    <color name="ui_status_neutral">@color/m3_ref_palette_grey90</color>
+    <color name="ui_on_status_ok">@color/m3_ref_palette_green30</color>
+    <color name="ui_on_status_check">@color/m3_ref_palette_blue30</color>
+    <color name="ui_on_status_download">@color/m3_ref_palette_blue_variant30</color>
+    <color name="ui_on_status_install">@color/m3_ref_palette_yellow30</color>
+    <color name="ui_on_status_patch">@color/m3_ref_palette_cyan30</color>
+    <color name="ui_on_status_neutral">@color/m3_ref_palette_grey30</color>
+    <!-- Filled part of the bars: dark tone on light cards, light tone on dark cards -->
+    <color name="ui_progress_check">@color/m3_ref_palette_blue30</color>
+    <color name="ui_progress_download">@color/m3_ref_palette_blue_variant30</color>
+    <color name="ui_progress_install">@color/m3_ref_palette_yellow30</color>
+</resources>

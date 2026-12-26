@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The RisingOS_Revived Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <style name="UiText">
+        <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
+        <item name="android:textColor">@color/ui_text_secondary</item>
+        <item name="android:textSize">@dimen/ui_text_body</item>
+    </style>
+
+    <style name="UiText.Footer">
+        <item name="android:textSize">@dimen/ui_text_footer</item>
+    </style>
+
+    <style name="UiText.Label">
+        <item name="android:fontFamily">@*android:string/config_bodyFontFamilyMedium</item>
+        <item name="android:textColor">@color/ui_text</item>
+        <item name="android:textSize">@dimen/ui_text_label</item>
+    </style>
+
+    <style name="UiText.Item" parent="UiText.Label">
+        <item name="android:textSize">@dimen/ui_text_item</item>
+    </style>
+
+    <style name="UiText.Section" parent="UiText.Label">
+        <item name="android:textColor">@color/ui_accent</item>
+        <item name="android:layout_marginStart">@dimen/ui_section_title_start</item>
+        <item name="android:layout_marginEnd">@dimen/ui_section_title_start</item>
+        <item name="android:layout_marginBottom">@dimen/ui_section_title_bottom</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <style name="UiText.Title" parent="UiText.Label">
+        <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
+        <item name="android:textSize">@dimen/ui_text_title</item>
+        <item name="android:letterSpacing">-0.034</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <style name="UiText.SheetTitle" parent="UiText.Title">
+        <item name="android:textSize">@dimen/ui_text_sheet_title</item>
+        <item name="android:letterSpacing">-0.025</item>
+    </style>
+
+    <style name="UiText.Action" parent="UiText.Label">
+        <item name="android:textSize">@dimen/ui_text_action</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <!-- Bottom sheets: own DayNight theme, because the app theme is AppCompat -->
+    <style name="UiSheetTheme" parent="Theme.MaterialComponents.DayNight.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/UiSheetStyle</item>
+        <item name="colorAccent">@color/ui_accent</item>
+        <item name="enableEdgeToEdge">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="UiSheetStyle" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@drawable/ui_bg_sheet</item>
+        <item name="android:elevation">0dp</item>
+        <item name="behavior_skipCollapsed">true</item>
+        <item name="paddingBottomSystemWindowInsets">true</item>
+    </style>
+</resources>

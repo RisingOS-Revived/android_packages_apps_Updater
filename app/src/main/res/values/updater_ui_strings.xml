@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The RisingOS_Revived Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Reuse the existing action_download, action_pause, action_resume, action_cancel, action_delete and action_info. -->
+<resources>
+    <string name="ui_title">System update</string>
+    <string name="ui_state_up_to_date">Up to date</string>
+    <string name="ui_state_checking">Checking for updates</string>
+    <string name="ui_state_available">Update available</string>
+    <string name="ui_state_downloading">Downloading</string>
+    <string name="ui_state_download_paused">Download paused</string>
+    <string name="ui_state_verifying">Verifying update</string>
+    <string name="ui_state_ready">Ready to install</string>
+    <string name="ui_state_installing">Installing</string>
+    <string name="ui_state_install_paused">Installation paused</string>
+    <string name="ui_state_installed">Update installed</string>
+    <string name="ui_state_failed">Update failed</string>
+    <string name="ui_state_blocked">Update blocked</string>
+    <string name="ui_version">RisingOS %1$s</string>
+    <string name="ui_build_from">Build from %1$s</string>
+    <string name="ui_checked">Checked %1$s at %2$s</string>
+    <string name="ui_never_checked">Not checked yet</string>
+    <string name="ui_size_to_download">%1$s to download</string>
+    <string name="ui_looking">Looking for a new version</string>
+    <string name="ui_paused">Paused</string>
+    <string name="ui_keep_using">You can keep using your phone</string>
+    <string name="ui_keep_using_while_installing">You can keep using your phone\nwhile it installs.</string>
+    <string name="ui_restart_to_finish">Restart your phone\nto finish updating.</string>
+    <string name="ui_android">Android</string>
+    <string name="ui_security_patch">Security patch</string>
+    <string name="ui_changelog">Changelog</string>
+    <string name="ui_show_all">Show all</string>
+    <string name="ui_close">Close</string>
+    <string name="ui_maintainer">Maintainer</string>
+    <string name="ui_group">Group</string>
+    <string name="ui_group_description">Support group on Telegram</string>
+    <string name="ui_action_check">Check for updates</string>
+    <string name="ui_action_checking">Checking</string>
+    <string name="ui_action_install">Install now</string>
+    <string name="ui_action_restart">Restart now</string>
+    <string name="ui_install_from_file">Install from file</string>
+    <string name="ui_settings">Update settings</string>
+    <string name="ui_back">Back</string>
+    <string name="ui_name" translatable="false">RisingOS</string>
+    <string name="ui_link_forum">Forum</string>
+    <string name="ui_link_recovery">Recovery</string>
+    <string name="ui_link_paypal" translatable="false">PayPal</string>
+    <!-- Site device list: maintainer photo (maintainer_avatar) -->
+    <string name="updater_devices_url" translatable="false">https://raw.githubusercontent.com/RisingOS-Revived-devices/risingos-revived-devices.github.io/main/devices.json</string>
+</resources>

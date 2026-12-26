@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The RisingOS_Revived Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/ui_screen_margin"
+    android:paddingTop="28dp"
+    android:paddingBottom="@dimen/ui_action_margin_bottom">
+
+    <TextView
+        android:id="@+id/ui_sheet_title"
+        style="@style/UiText.SheetTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/ui_section_title_start"
+        android:layout_marginBottom="18dp" />
+
+    <!-- The weight lets the list shrink, so the buttons below stay on screen -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/ui_sheet_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/ui_sheet_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="21dp"
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/ui_sheet_cancel"
+            style="@style/UiText.Action"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/ui_btn_tonal"
+            android:minHeight="@dimen/ui_action_height"
+            android:padding="8dp"
+            android:textColor="@color/ui_on_pill" />
+
+        <TextView
+            android:id="@+id/ui_sheet_confirm"
+            style="@style/UiText.Action"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/ui_btn_primary"
+            android:minHeight="@dimen/ui_action_height"
+            android:padding="8dp"
+            android:textColor="@color/ui_on_accent"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

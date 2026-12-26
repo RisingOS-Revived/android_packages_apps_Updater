@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The RisingOS_Revived Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToOutline="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/ui_row_height"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/ui_info_padding"
+    android:paddingVertical="8dp">
+
+    <ImageView
+        android:id="@+id/ui_row_icon"
+        android:layout_width="@dimen/ui_row_icon"
+        android:layout_height="@dimen/ui_row_icon"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/ui_circle"
+        android:importantForAccessibility="no"
+        android:padding="8.5dp" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/ui_row_title"
+            style="@style/UiText.Item"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/ui_row_detail"
+            style="@style/UiText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/ui_row_switch"
+        style="@style/SwitchCompat.SettingsLib"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:background="@null"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+</LinearLayout>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The RisingOS_Revived Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!--
+     Only the icon circles change here, like values-night/colors.xml in Settings. SettingsLib handles the rest.
+-->
+<resources>
+    <!-- Up to date, ready, installed, Android card -->
+    <color name="ui_status_ok">@color/m3_ref_palette_green80</color>
+    <!-- Checking for updates -->
+    <color name="ui_status_check">@color/m3_ref_palette_blue80</color>
+    <!-- Update available, downloading, Group pill -->
+    <color name="ui_status_download">@color/m3_ref_palette_blue_variant80</color>
+    <!-- Installing, install from file -->
+    <color name="ui_status_install">@color/m3_ref_palette_yellow80</color>
+    <!-- Security patch card -->
+    <color name="ui_status_patch">@color/m3_ref_palette_cyan80</color>
+    <!-- Neutral rows -->
+    <color name="ui_status_neutral">@color/m3_ref_palette_grey80</color>
+    <!-- Filled part of the bars: dark tone on light cards, light tone on dark cards -->
+    <color name="ui_progress_check">@color/m3_ref_palette_blue80</color>
+    <color name="ui_progress_download">@color/m3_ref_palette_blue_variant80</color>
+    <color name="ui_progress_install">@color/m3_ref_palette_yellow80</color>
+</resources>

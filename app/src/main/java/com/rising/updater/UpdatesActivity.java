@@ -26,27 +26,23 @@ import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.icu.text.DateFormat;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.SystemProperties;
+import android.provider.OpenableColumns;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.Animation;
-import android.view.animation.LinearInterpolator;
-import android.view.animation.RotateAnimation;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RelativeLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -54,21 +50,14 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
-import androidx.appcompat.widget.Toolbar;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SimpleItemAnimator;
 
-import com.google.android.material.appbar.AppBarLayout;
-import com.google.android.material.appbar.CollapsingToolbarLayout;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.json.JSONException;
@@ -81,6 +70,7 @@ import com.rising.updater.misc.StringGenerator;
 import com.rising.updater.misc.Utils;
 import com.rising.updater.model.Update;
 import com.rising.updater.model.UpdateInfo;
+import com.rising.updater.ui.UpdateScreen;
 
 import java.io.File;
 import java.io.IOException;
@@ -96,17 +86,16 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
 
     private UpdatesListAdapter mAdapter;
 
-    private View mRefreshIconView;
-    private RotateAnimation mRefreshAnimation;
-
     private boolean mIsTV;
 
     private UpdateInfo mToBeExported = null;
 
-    private CircularProgressIndicator progressDownload;
-    private CircularProgressIndicator progressLocalUpdate;
-
-    private RandomMessageTextView noUpdatesTextView;
+    // Phone only: the new screen
+    private static final String ACTION_CHECK_FINISHED = "action_check_finished";
+    // Static, so a rotation in the middle of a check does not lose it
+    private static boolean sChecking = false;
+    private UpdateScreen mScreen;
+    private String mImportName;
 
     private final ActivityResultLauncher<Intent> mExportUpdate = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -133,20 +122,26 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
         UiModeManager uiModeManager = getSystemService(UiModeManager.class);
         mIsTV = uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
 
-        RecyclerView recyclerView = findViewById(R.id.recycler_view);
         mAdapter = new UpdatesListAdapter(this);
-        recyclerView.setAdapter(mAdapter);
-        RecyclerView.LayoutManager layoutManager = new LinearLayoutManager(this);
-        recyclerView.setLayoutManager(layoutManager);
-        RecyclerView.ItemAnimator animator = recyclerView.getItemAnimator();
-        if (animator instanceof SimpleItemAnimator) {
-            ((SimpleItemAnimator) animator).setSupportsChangeAnimations(false);
+        if (mIsTV) {
+            RecyclerView recyclerView = findViewById(R.id.recycler_view);
+            recyclerView.setAdapter(mAdapter);
+            RecyclerView.LayoutManager layoutManager = new LinearLayoutManager(this);
+            recyclerView.setLayoutManager(layoutManager);
+            RecyclerView.ItemAnimator animator = recyclerView.getItemAnimator();
+            if (animator instanceof SimpleItemAnimator) {
+                ((SimpleItemAnimator) animator).setSupportsChangeAnimations(false);
+            }
         }
 
         mBroadcastReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
                 String downloadId = intent.getStringExtra(UpdaterController.EXTRA_DOWNLOAD_ID);
+                if (!mIsTV) {
+                    onScreenEvent(intent.getAction(), downloadId);
+                    return;
+                }
                 UpdateInfo update = mUpdaterService.getUpdaterController().getUpdate(downloadId);
                 if (UpdaterController.ACTION_UPDATE_STATUS.equals(intent.getAction())) {
                     handleDownloadStatusChange(downloadId);
@@ -154,12 +149,10 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
                 } else if (UpdaterController.ACTION_DOWNLOAD_PROGRESS.equals(intent.getAction())) {
                     if (update != null) {
                         mAdapter.notifyItemChanged(downloadId);
-                        updateDownloadProgress(progressDownload, update);
                     }
                 } else if (UpdaterController.ACTION_INSTALL_PROGRESS.equals(intent.getAction())) {
                     if (update != null) {
                         mAdapter.notifyItemChanged(downloadId);
-                        updateInstallProgress(progressLocalUpdate, update);
                     }
                 } else if (UpdaterController.ACTION_UPDATE_REMOVED.equals(intent.getAction())) {
                     mAdapter.removeItem(downloadId);
@@ -174,108 +167,30 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
         };
 
         if (!mIsTV) {
-            Toolbar toolbar = findViewById(R.id.toolbar);
-            setSupportActionBar(toolbar);
-            ActionBar actionBar = getSupportActionBar();
-            if (actionBar != null) {
-                actionBar.setDisplayShowTitleEnabled(false);
-                actionBar.setDisplayHomeAsUpEnabled(true);
-                final int statusBarHeight;
-                TypedValue tv = new TypedValue();
-                if (getTheme().resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
-                    statusBarHeight = TypedValue.complexToDimensionPixelSize(
-                            tv.data, getResources().getDisplayMetrics());
-                } else {
-                    statusBarHeight = 0;
+            mScreen = new UpdateScreen(this, new UpdateScreen.Callbacks() {
+                @Override
+                public void onCheckForUpdates() {
+                    downloadUpdatesList(true);
                 }
-                RelativeLayout headerContainer = findViewById(R.id.header_container);
-                recyclerView.setOnApplyWindowInsetsListener((view, insets) -> {
-                    int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
-                    CollapsingToolbarLayout.LayoutParams lp =
-                            (CollapsingToolbarLayout.LayoutParams)
-                                    headerContainer.getLayoutParams();
-                    lp.topMargin = top + statusBarHeight;
-                    headerContainer.setLayoutParams(lp);
-                    return insets;
-                });
-            }
-        }
-
-        TextView headerTitle = findViewById(R.id.header_title);
-        headerTitle.setText(getString(R.string.header_title_text,
-                BuildInfoUtils.getBuildVersion()));
-
-        updateLastCheckedString();
-
-        if (!mIsTV) {
-            // Switch between header title and appbar title minimizing overlaps
-            final CollapsingToolbarLayout collapsingToolbar = findViewById(R.id.collapsing_toolbar);
-            final AppBarLayout appBar = findViewById(R.id.app_bar);
-            appBar.addOnOffsetChangedListener(new AppBarLayout.OnOffsetChangedListener() {
-                boolean mIsShown = false;
 
                 @Override
-                public void onOffsetChanged(AppBarLayout appBarLayout, int verticalOffset) {
-                    int scrollRange = appBarLayout.getTotalScrollRange();
-                    if (!mIsShown && scrollRange + verticalOffset < 10) {
-                        collapsingToolbar.setTitle(getString(R.string.display_name));
-                        mIsShown = true;
-                    } else if (mIsShown && scrollRange + verticalOffset > 100) {
-                        collapsingToolbar.setTitle(null);
-                        mIsShown = false;
-                    }
+                public void onInstallFromFile() {
+                    mUpdateImporter.openImportPicker();
                 }
             });
-
-            mRefreshAnimation = new RotateAnimation(0, 360, Animation.RELATIVE_TO_SELF, 0.5f,
-                    Animation.RELATIVE_TO_SELF, 0.5f);
-            mRefreshAnimation.setInterpolator(new LinearInterpolator());
-            mRefreshAnimation.setDuration(1000);
-
-            if (!Utils.hasTouchscreen(this)) {
-                // This can't be collapsed without a touchscreen
-                appBar.setExpanded(false);
-            }
+            mScreen.loadExtras(false);
         } else {
+            TextView headerTitle = findViewById(R.id.header_title);
+            headerTitle.setText(getString(R.string.header_title_text,
+                    BuildInfoUtils.getBuildVersion()));
+
+            updateLastCheckedString();
+
             findViewById(R.id.refresh).setOnClickListener(v -> downloadUpdatesList(true));
             findViewById(R.id.preferences).setOnClickListener(v -> showPreferencesDialog());
         }
 
         maybeShowWelcomeMessage();
-
-        noUpdatesTextView = findViewById(R.id.no_updates_text);
-        FloatingActionButton fabRefresh = findViewById(R.id.fab_refresh);
-        fabRefresh.setOnClickListener(view -> {
-            fabRefresh.performHapticFeedback(
-                    HapticFeedbackConstants.VIRTUAL_KEY,
-                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-            );
-            downloadUpdatesList(true);
-            if (noUpdatesTextView != null && noUpdatesTextView.getVisibility() == View.VISIBLE) {
-                noUpdatesTextView.animate()
-                    .alpha(0f)
-                    .setDuration(200)
-                    .withEndAction(() -> {
-                        noUpdatesTextView.updateRandomMessage();
-                        noUpdatesTextView.setAlpha(0f);
-                        noUpdatesTextView.animate()
-                            .alpha(1f)
-                            .setDuration(200)
-                            .start();
-                    })
-                    .start();
-            }
-        });
-        FloatingActionButton fabLocalUpdate = findViewById(R.id.fab_local_update);
-        fabLocalUpdate.setOnClickListener(view -> {
-            fabLocalUpdate.performHapticFeedback(
-                    HapticFeedbackConstants.VIRTUAL_KEY,
-                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-            );
-            mUpdateImporter.openImportPicker();
-        });
-        progressDownload = findViewById(R.id.progress_download);
-        progressLocalUpdate = findViewById(R.id.progress_local_update);
     }
 
     @Override
@@ -290,6 +205,7 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
         intentFilter.addAction(UpdaterController.ACTION_DOWNLOAD_PROGRESS);
         intentFilter.addAction(UpdaterController.ACTION_INSTALL_PROGRESS);
         intentFilter.addAction(UpdaterController.ACTION_UPDATE_REMOVED);
+        intentFilter.addAction(ACTION_CHECK_FINISHED);
         LocalBroadcastManager.getInstance(this).registerReceiver(mBroadcastReceiver, intentFilter);
     }
 
@@ -311,6 +227,33 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
             unbindService(mConnection);
         }
         super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (mScreen != null) {
+            mScreen.destroy();
+        }
+        super.onDestroy();
+    }
+
+    /** Phone only. */
+    private void onScreenEvent(String action, String downloadId) {
+        if (ACTION_CHECK_FINISHED.equals(action)) {
+            // The check may have been started before a rotation, so read its result again
+            mScreen.setChecking(sChecking);
+            if (Utils.getCachedUpdateList(this).exists() && mUpdaterService != null) {
+                getUpdatesList();
+            }
+        } else if (UpdaterController.ACTION_DOWNLOAD_PROGRESS.equals(action)
+                || UpdaterController.ACTION_INSTALL_PROGRESS.equals(action)) {
+            mScreen.renderProgress(downloadId);
+        } else {
+            if (UpdaterController.ACTION_UPDATE_STATUS.equals(action) && mUpdaterService != null) {
+                handleDownloadStatusChange(downloadId);
+            }
+            mScreen.render();
+        }
     }
 
     @Override
@@ -342,8 +285,22 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        mImportName = getFileName(data);
         if (!mUpdateImporter.onResult(requestCode, resultCode, data)) {
             super.onActivityResult(requestCode, resultCode, data);
+        }
+    }
+
+    private String getFileName(@Nullable Intent data) {
+        if (data == null || data.getData() == null) {
+            return null;
+        }
+        try (Cursor cursor = getContentResolver().query(data.getData(),
+                new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            return cursor != null && cursor.moveToFirst() ? cursor.getString(0) : null;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not read the file name", e);
+            return null;
         }
     }
 
@@ -383,6 +340,20 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
         final Runnable deleteUpdate = () -> UpdaterController.getInstance(this)
                 .deleteUpdate(update.getDownloadId());
 
+        if (!mIsTV) {
+            if (isDestroyed()) {
+                // The new screen shows the imported file as ready to install
+                return;
+            }
+            mScreen.render();
+            mScreen.showImported(mImportName, update, () -> {
+                // Update UI
+                getUpdatesList();
+                Utils.triggerUpdate(this, update.getDownloadId());
+            }, deleteUpdate);
+            return;
+        }
+
         new AlertDialog.Builder(this)
                 .setTitle(R.string.local_update_import)
                 .setMessage(getString(R.string.local_update_import_success, update.getVersion()))
@@ -405,6 +376,9 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
             mUpdaterService = binder.getService();
             mAdapter.setUpdaterController(mUpdaterService.getUpdaterController());
             getUpdatesList();
+            if (!mIsTV) {
+                mScreen.setChecking(sChecking);
+            }
         }
 
         @Override
@@ -435,21 +409,21 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
                     Snackbar.LENGTH_SHORT);
         }
 
+        if (!mIsTV) {
+            mScreen.readSecurityPatches(jsonFile);
+            mScreen.render();
+            return;
+        }
+
         List<String> updateIds = new ArrayList<>();
         List<UpdateInfo> sortedUpdates = controller.getUpdates();
         if (sortedUpdates.isEmpty()) {
             findViewById(R.id.no_new_updates_view).setVisibility(View.VISIBLE);
             findViewById(R.id.recycler_view).setVisibility(View.GONE);
-            if (noUpdatesTextView != null) {
-                noUpdatesTextView.setVisibility(View.VISIBLE);
-            }
         } else {
             findViewById(R.id.no_new_updates_view).setVisibility(View.GONE);
             findViewById(R.id.recycler_view).setVisibility(View.VISIBLE);
             sortedUpdates.sort((u1, u2) -> Long.compare(u2.getTimestamp(), u1.getTimestamp()));
-            if (noUpdatesTextView != null) {
-                noUpdatesTextView.setVisibility(View.GONE);
-            }
             for (UpdateInfo update : sortedUpdates) {
                 updateIds.add(update.getDownloadId());
             }
@@ -478,7 +452,9 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
             SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
             long millis = System.currentTimeMillis();
             preferences.edit().putLong(Constants.PREF_LAST_UPDATE_CHECK, millis).apply();
-            updateLastCheckedString();
+            if (mIsTV) {
+                updateLastCheckedString();
+            }
             if (json.exists() && Utils.isUpdateCheckEnabled(this) &&
                     Utils.checkForNewUpdates(json, jsonNew)) {
                 UpdatesCheckReceiver.updateRepeatingUpdatesCheck(this);
@@ -494,6 +470,9 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
     }
 
     private void downloadUpdatesList(final boolean manualRefresh) {
+        if (!mIsTV && sChecking) {
+            return;
+        }
         final File jsonFile = Utils.getCachedUpdateList(this);
         final File jsonFileTmp = new File(jsonFile.getAbsolutePath() + UUID.randomUUID());
         String url = Utils.getServerURL(this);
@@ -656,15 +635,12 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
         switch (update.getStatus()) {
             case PAUSED_ERROR:
                 showSnackbar(R.string.snack_download_failed, Snackbar.LENGTH_LONG);
-                hideProgressBars();
                 break;
             case VERIFICATION_FAILED:
                 showSnackbar(R.string.snack_download_verification_failed, Snackbar.LENGTH_LONG);
-                hideProgressBars();
                 break;
             case VERIFIED:
                 showSnackbar(R.string.snack_download_verified, Snackbar.LENGTH_LONG);
-                hideProgressBars();
                 break;
             default:
                 break;
@@ -694,14 +670,21 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
     @Override
     public void showSnackbar(int stringId, int duration) {
         Snackbar snackbar = Snackbar.make(findViewById(R.id.main_container), stringId, duration);
-        snackbar.setAnchorView(R.id.fab_refresh);
+        if (!mIsTV) {
+            snackbar.setAnchorView(R.id.ui_actions);
+        }
         View snackbarView = snackbar.getView();
-        snackbarView.setBackgroundTintList(getColorStateList(R.color.snackbar_background));
+        snackbarView.setBackgroundTintList(getColorStateList(
+                mIsTV ? R.color.snackbar_background : R.color.ui_bar));
         snackbarView.setElevation(6f);
         snackbarView.setBackground(getDrawable(R.drawable.snackbar_background));
         TextView textView = snackbarView.findViewById(com.google.android.material.R.id.snackbar_text);
         textView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        textView.setTextColor(getResources().getColor(android.R.color.white));
+        textView.setTextColor(getColor(mIsTV ? android.R.color.white : R.color.ui_text));
+        if (!mIsTV) {
+            // Do not cut the message when the font is big
+            textView.setMaxLines(Integer.MAX_VALUE);
+        }
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) snackbarView.getLayoutParams();
         params.bottomMargin += getResources().getDimensionPixelSize(R.dimen.snackbar_spacing);
         params.leftMargin += getResources().getDimensionPixelSize(R.dimen.snackbar_horizontal_margin);
@@ -712,14 +695,9 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
 
     private void refreshAnimationStart() {
         if (!mIsTV) {
-            if (mRefreshIconView == null) {
-                mRefreshIconView = findViewById(R.id.fab_refresh);
-            }
-            if (mRefreshIconView != null) {
-                mRefreshAnimation.setRepeatCount(Animation.INFINITE);
-                mRefreshIconView.startAnimation(mRefreshAnimation);
-                mRefreshIconView.setEnabled(false);
-            }
+            sChecking = true;
+            mScreen.setChecking(true);
+            mScreen.loadExtras(true);
         } else {
             findViewById(R.id.recycler_view).setVisibility(View.GONE);
             findViewById(R.id.no_new_updates_view).setVisibility(View.GONE);
@@ -729,10 +707,9 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
 
     private void refreshAnimationStop() {
         if (!mIsTV) {
-            if (mRefreshIconView != null) {
-                mRefreshAnimation.setRepeatCount(0);
-                mRefreshIconView.setEnabled(true);
-            }
+            sChecking = false;
+            LocalBroadcastManager.getInstance(this)
+                    .sendBroadcast(new Intent(ACTION_CHECK_FINISHED));
         } else {
             findViewById(R.id.refresh_progress).setVisibility(View.GONE);
             if (mAdapter.getItemCount() > 0) {
@@ -740,41 +717,6 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
             } else {
                 findViewById(R.id.no_new_updates_view).setVisibility(View.VISIBLE);
             }
-        }
-    }
-
-    private void updateDownloadProgress(CircularProgressIndicator progressDownload, UpdateInfo update) {
-        int progress = update.getProgress();
-        runOnUiThread(() -> {
-            if (progressDownload.getVisibility() != View.VISIBLE) {
-                progressDownload.setVisibility(View.VISIBLE);
-            }
-            progressDownload.setProgressCompat(progress, true);
-            if (progress == 100) {
-                progressDownload.setVisibility(View.GONE);
-            }
-        });
-    }
-
-    private void updateInstallProgress(CircularProgressIndicator progressLocalUpdate, UpdateInfo update) {
-        int progress = update.getInstallProgress();
-        runOnUiThread(() -> {
-            if (progressLocalUpdate.getVisibility() != View.VISIBLE) {
-                progressLocalUpdate.setVisibility(View.VISIBLE);
-            }
-            progressLocalUpdate.setProgressCompat(progress, true);
-            if (progress == 100) {
-                progressLocalUpdate.setVisibility(View.GONE);
-            }
-        });
-    }
-
-    private void hideProgressBars() {
-        if (progressDownload != null) {
-            progressDownload.setVisibility(View.GONE);
-        }
-        if (progressLocalUpdate != null) {
-            progressLocalUpdate.setVisibility(View.GONE);
         }
     }
 

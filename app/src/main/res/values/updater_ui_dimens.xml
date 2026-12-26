@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The RisingOS_Revived Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Layout -->
+    <dimen name="ui_screen_margin">16dp</dimen>
+    <dimen name="ui_top_bar_height">64dp</dimen>
+    <dimen name="ui_top_button">48dp</dimen>
+    <dimen name="ui_title_gap">14dp</dimen>
+    <dimen name="ui_gap_cards">8dp</dimen>
+    <dimen name="ui_gap_items">2dp</dimen>
+    <dimen name="ui_gap_sections">28dp</dimen>
+    <dimen name="ui_section_title_bottom">8dp</dimen>
+    <dimen name="ui_section_title_start">16dp</dimen>
+    <!-- Shape -->
+    <dimen name="ui_radius_group">20dp</dimen>
+    <dimen name="ui_radius_item">4dp</dimen>
+    <dimen name="ui_radius_sheet">28dp</dimen>
+    <!-- Banner -->
+    <dimen name="ui_banner_padding">20dp</dimen>
+    <dimen name="ui_banner_icon">28dp</dimen>
+    <dimen name="ui_banner_logo_margin_end">26dp</dimen>
+    <dimen name="ui_banner_logo_margin_top">22dp</dimen>
+    <dimen name="ui_progress_height">14dp</dimen>
+    <dimen name="ui_wave_stroke">5dp</dimen>
+    <dimen name="ui_wave_length">18dp</dimen>
+    <dimen name="ui_wave_amplitude">3dp</dimen>
+    <!-- Info cards and rows -->
+    <dimen name="ui_info_padding">16dp</dimen>
+    <dimen name="ui_row_height">78dp</dimen>
+    <dimen name="ui_row_icon">40dp</dimen>
+    <dimen name="ui_avatar">48dp</dimen>
+    <dimen name="ui_chip_height">40dp</dimen>
+    <!-- Changelog -->
+    <dimen name="ui_changelog_collapsed_height">150dp</dimen>
+    <dimen name="ui_changelog_fade">44dp</dimen>
+    <dimen name="ui_changelog_toggle">46dp</dimen>
+    <!-- Bottom actions -->
+    <dimen name="ui_action_height">60dp</dimen>
+    <dimen name="ui_action_margin">37dp</dimen>
+    <dimen name="ui_action_margin_bottom">24dp</dimen>
+    <!-- Text -->
+    <dimen name="ui_text_title">25sp</dimen>
+    <dimen name="ui_text_number">37sp</dimen>
+    <dimen name="ui_text_item">16sp</dimen>
+    <dimen name="ui_text_label">14sp</dimen>
+    <dimen name="ui_text_body">14sp</dimen>
+    <dimen name="ui_text_footer">12.5sp</dimen>
+    <dimen name="ui_text_action">17sp</dimen>
+    <dimen name="ui_text_sheet_title">21sp</dimen>
+</resources>
